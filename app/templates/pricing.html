@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Pricing — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head" style="display:block; text-align:center;">
+      <span class="kicker" style="display:block; text-align:center;">Plans</span>
+      <h1 class="page-title">Run more, without touching a config file.</h1>
+      <p class="page-sub">All plans include dynamic ports, live monitoring, auto-shutdown, and ML predictions. Higher tiers just raise how many apps you can run at once, and unlock custom domains.</p>
+    </div>
+
+    {% if current_user.is_authenticated and my_pending %}
+    <div class="panel" style="border-color:rgba(245,184,92,0.35); background:rgba(245,184,92,0.05); margin-bottom:28px; text-align:center;">
+      <p style="font-size:0.9rem;">You have a pending upgrade request for the <strong>{{ plans[my_pending.plan_requested].label }}</strong> plan — waiting on admin approval.
+        <form method="POST" action="{{ url_for('billing.cancel_request', request_id=my_pending.id) }}" style="display:inline;">
+          <button class="btn btn-ghost btn-sm" type="submit" style="margin-left:10px;">Cancel request</button>
+        </form>
+      </p>
+    </div>
+    {% endif %}
+
+    <div class="pricing-grid">
+      {% for key, plan in plans.items() %}
+      <div class="price-card {{ 'featured' if key == 'pro' }}">
+        <h3>{{ plan.label }}</h3>
+        <div class="price">₹{{ plan.price_inr }}<span>{{ ' for ' + (plan.duration_months|string) + ' mo' if plan.duration_months else '' }}</span></div>
+        <p class="tagline">{{ plan.tagline }}</p>
+        <ul>
+          {% for feature in plan.features %}
+          <li>{{ feature }}</li>
+          {% endfor %}
+        </ul>
+        {% if not current_user.is_authenticated %}
+          <a class="btn btn-primary btn-block" href="{{ url_for('auth.register') }}">Get started</a>
+        {% elif current_user.plan == key %}
+          <button class="btn btn-ghost btn-block" disabled>Current plan</button>
+        {% elif key == 'free' %}
+          <button class="btn btn-ghost btn-block" disabled>Default plan</button>
+        {% else %}
+          <a class="btn btn-primary btn-block" href="{{ url_for('billing.upgrade', plan_key=key) }}">Upgrade to {{ plan.label }}</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock %}

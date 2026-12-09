@@ -1,0 +1,13 @@
+
+----- launch attempt 2026-08-07T15:26:46.752973 on port 5100 -----
+ * Serving Flask app 'app.py'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5100
+ * Running on http://192.168.1.19:5100
+Press CTRL+C to quit
+127.0.0.1 - - [07/Aug/2026 20:57:10] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [07/Aug/2026 20:57:10] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [07/Aug/2026 20:57:11] "GET /static/css/style.css HTTP/1.1" 200 -
+127.0.0.1 - - [07/Aug/2026 20:57:11] "GET /favicon.ico HTTP/1.1" 404 -

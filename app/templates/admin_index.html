@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+{% block title %}Admin — DEPLiB{% endblock %}
+{% block extra_head %}
+<style>
+.perm-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.72rem; padding: 3px 10px; border-radius: 100px;
+  border: 1px solid rgba(94,234,212,0.3); background: var(--accent-dim);
+  color: var(--accent); font-family: var(--font-mono);
+}
+.perm-badge.perm-payment { color: var(--amber); border-color: rgba(245,184,92,0.3); background: rgba(245,184,92,0.08); }
+.perm-badge.perm-database { color: var(--violet); border-color: rgba(139,143,247,0.3); background: var(--violet-dim); }
+.perm-badge.perm-deployment { color: var(--accent); border-color: rgba(94,234,212,0.3); background: var(--accent-dim); }
+.perm-badge.perm-users { color: var(--text-dim); border-color: var(--border); background: var(--surface-2); }
+
+.sub-admin-row {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.sub-admin-row:last-child { border-bottom: none; }
+.sa-info { flex: 1; min-width: 160px; }
+.sa-perms { display: flex; gap: 6px; flex-wrap: wrap; flex: 2; }
+.sa-actions { display: flex; gap: 8px; }
+
+.perm-checkbox-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+.perm-check-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  cursor: pointer; transition: border-color .15s;
+}
+.perm-check-item:hover { border-color: var(--accent); }
+.perm-check-item input[type=checkbox] { margin-top: 2px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+.perm-check-label { font-size: 0.85rem; font-weight: 600; }
+.perm-check-desc { font-size: 0.76rem; color: var(--text-faint); line-height: 1.4; margin-top: 2px; }
+
+.ticket-row {
+  display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.ticket-row:last-child { border-bottom: none; }
+.ticket-badge { padding: 3px 10px; border-radius: 100px; font-size: 0.72rem; font-family: var(--font-mono); border: 1px solid var(--border); }
+.ticket-badge.billing { color: var(--amber); border-color: rgba(245,184,92,0.3); }
+.ticket-badge.deployment { color: var(--accent); border-color: rgba(94,234,212,0.3); }
+.ticket-badge.account { color: var(--violet); border-color: rgba(139,143,247,0.3); }
+.ticket-badge.general { color: var(--text-dim); }
+.ticket-status.open { color: var(--danger); }
+.ticket-status.resolved { color: var(--accent); }
+
+/* Ticket conversation thread */
+.tk-thread {
+  width: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 10px 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.tk-msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; font-size: 0.85rem; line-height: 1.5; }
+.tk-msg-user { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.tk-msg-admin { align-self: flex-end; background: var(--accent-dim); border: 1px solid rgba(94,234,212,0.3); border-bottom-right-radius: 4px; }
+.tk-msg-meta { font-size: 0.7rem; color: var(--text-faint); margin-bottom: 3px; font-family: var(--font-mono); }
+.tk-msg-body { color: var(--text); white-space: pre-wrap; }
+.tk-reply-form { width: 100%; display: flex; gap: 8px; align-items: flex-end; }
+.tk-reply-form textarea {
+  flex: 1; padding: 8px 12px; border-radius: 10px; resize: vertical;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-family: var(--font-body); font-size: 0.85rem;
+}
+.tk-reply-form textarea:focus { outline: none; border-color: var(--accent); }
+
+.section-access-notice {
+  padding: 12px 16px; border-radius: 10px;
+  border: 1px solid rgba(139,143,247,0.25); background: var(--violet-dim);
+  color: var(--violet); font-size: 0.84rem; margin-bottom: 20px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Control room</span>
+        <h1 class="page-title">{{ 'Super Admin Panel' if is_super else 'Admin Panel' }}</h1>
+        <p class="page-sub">
+          {% if is_super %}
+            Verify payments, manage sub-admins, and oversee all deployments.
+          {% else %}
+            Your limited access panel — sections available based on your permissions.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    {% if not is_super and sub_admin %}
+    <div class="section-access-notice">
+      🔐 You're signed in as a <strong>sub-admin</strong> with permissions:
+      {% for p in sub_admin.permission_list %}
+        <span class="perm-badge perm-{{ p }}">{{ p }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Stats row -->
+    <div class="stats-row" style="grid-template-columns: repeat(4,1fr);">
+      <div class="stat-card">
+        <div class="num" style="color:var(--amber)">{{ (pending or [])|length }}</div>
+        <div class="label">Pending approvals</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">{{ (users or [])|length }}</div>
+        <div class="label">Total users</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" style="color:var(--accent)">{{ (running_deployments or [])|length }}</div>
+        <div class="label">Deployments live</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" style="color:var(--violet)">₹{{ '{:,}'.format(total_revenue_inr) }}</div>
+        <div class="label">Verified revenue</div>
+      </div>
+    </div>
+
+    <!-- ── PAYMENT SECTION ───────────────────────────────────── -->
+    {% if is_super or (sub_admin and sub_admin.has_permission('payment')) %}
+
+    <div class="panel">
+      <h3>Pending plan requests</h3>
+      <p style="color:var(--text-dim); font-size:0.82rem; margin-top:-8px;">Approving a request instantly activates that user's subscription.</p>
+      <div id="pending-requests">
+      {% if pending %}
+        {% for req in pending %}
+        <div class="request-row" id="request-row-{{ req.id }}">
+          <div>
+            <strong>{{ req.user.username }}</strong>
+            <div class="rmeta">{{ req.user.email }}</div>
+          </div>
+          <div>
+            <span class="plan-chip plan-{{ req.plan_requested }}">{{ plans[req.plan_requested].label }}</span>
+            <div class="rmeta">₹{{ plans[req.plan_requested].price_inr }} requested</div>
+          </div>
+          <div>
+            <div class="rmeta mono">{{ req.reference_note or 'no reference note given' }}</div>
+            <div class="rmeta">submitted {{ req.created_at.strftime('%b %d, %H:%M') }}</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <form method="POST" action="{{ url_for('admin.approve_request', request_id=req.id) }}" class="js-admin-action" data-row="request-row-{{ req.id }}" data-success-msg="{{ req.user.username }} verified.">
+              <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.reject_request', request_id=req.id) }}" class="js-admin-action" data-row="request-row-{{ req.id }}" data-success-msg="Request rejected.">
+              <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--text-dim); font-size:0.9rem;" id="no-pending-msg">No pending requests — you're all caught up.</p>
+      {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Verified payments</h3>
+      {% if approved %}
+      <table class="deploy-table">
+        <thead>
+          <tr><th>User</th><th>Plan</th><th>Amount</th><th>Verified on</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for req in approved[:15] %}
+          <tr>
+            <td>{{ req.user.username }}</td>
+            <td><span class="plan-chip plan-{{ req.plan_requested }}">{{ plans[req.plan_requested].label }}</span></td>
+            <td class="mono">₹{{ plans[req.plan_requested].price_inr }}</td>
+            <td class="mono">{{ req.reviewed_at.strftime('%b %d, %Y') if req.reviewed_at else '—' }}</td>
+            <td>
+              {% if req.user.plan == req.plan_requested %}
+                <span class="badge running"><span class="badge-dot"></span>active</span>
+              {% else %}
+                <span class="badge stopped"><span class="badge-dot"></span>plan changed</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p style="color:var(--text-dim); font-size:0.9rem;">No verified payments yet.</p>
+      {% endif %}
+    </div>
+
+    {% endif %}{# /payment #}
+
+    <!-- ── USERS / DATABASE SECTION ─────────────────────────── -->
+    {% if is_super or (sub_admin and (sub_admin.has_permission('users') or sub_admin.has_permission('database'))) %}
+
+    <div class="panel">
+      <h3>All users</h3>
+      <input type="text" id="user-search" placeholder="Search by username or email…"
+             style="margin-bottom:14px; max-width:320px; width:100%; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:var(--font-body); font-size:0.88rem;">
+      <table class="deploy-table" id="users-table">
+        <thead>
+          <tr><th>User</th><th>Plan</th><th>Joined</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr data-search="{{ u.username|lower }} {{ u.email|lower }}">
+            <td>{{ u.username }} <span class="rmeta" style="color:var(--text-faint);">{{ u.email }}</span></td>
+            <td><span class="plan-chip plan-{{ u.plan }}">{{ plans[u.plan].label }}</span></td>
+            <td class="mono">{{ u.created_at.strftime('%b %d, %Y') }}</td>
+            <td>
+              {% if u.is_admin %}
+                <span class="perm-badge" style="color:var(--violet); border-color:rgba(139,143,247,0.3); background:var(--violet-dim);">Super admin</span>
+              {% elif u.sub_admin_record %}
+                <span class="perm-badge">sub-admin</span>
+              {% else %}
+                Member
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% endif %}{# /users #}
+
+    <!-- ── DEPLOYMENT SECTION ────────────────────────────────── -->
+    {% if is_super or (sub_admin and sub_admin.has_permission('deployment')) %}
+
+    <div class="panel">
+      <h3>Deployments live right now</h3>
+      {% if running_deployments %}
+      <table class="deploy-table">
+        <thead>
+          <tr><th>Project</th><th>Owner</th><th>Port</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for dep in running_deployments %}
+          <tr>
+            <td>{{ dep.project.project_name }}</td>
+            <td>{{ dep.project.owner.username }}</td>
+            <td class="mono">{{ dep.assigned_port or '—' }}</td>
+            <td><span class="badge {{ dep.status }}"><span class="badge-dot"></span>{{ dep.status }}</span></td>
+            <td class="actions-cell">
+              {% if dep.status == 'running' %}
+              <form method="POST" action="{{ url_for('admin.force_stop', deployment_id=dep.id) }}">
+                <button class="btn btn-danger btn-sm" type="submit">Force stop</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--text-dim); font-size:0.9rem;">Nothing running right now.</p>
+      {% endif %}
+    </div>
+
+    {% endif %}{# /deployment #}
+
+    <!-- ── SUB-ADMIN MANAGEMENT (super admin only) ───────────── -->
+    {% if is_super %}
+
+    <div class="panel">
+      <h3>Sub-admin management</h3>
+      <p style="color:var(--text-dim); font-size:0.82rem; margin-top:-8px; margin-bottom:18px;">
+        Create limited admin accounts for team members. Each sub-admin only sees sections matching their granted permissions.
+      </p>
+
+      <!-- Existing sub-admins -->
+      {% if sub_admins %}
+      <div style="margin-bottom:20px;">
+        {% for sa in sub_admins %}
+        <div class="sub-admin-row">
+          <div class="sa-info">
+            <strong>{{ sa.user.username }}</strong>
+            <div class="rmeta">{{ sa.user.email }}</div>
+            <div class="rmeta" style="margin-top:2px;">Added {{ sa.created_at.strftime('%b %d, %Y') }}</div>
+            {% if sa.note %}<div class="rmeta" style="color:var(--text-faint);">{{ sa.note }}</div>{% endif %}
+          </div>
+          <div class="sa-perms">
+            {% for p in sa.permission_list %}
+              <span class="perm-badge perm-{{ p }}">{{ PERMISSION_LABELS[p][0] }} {{ p }}</span>
+            {% else %}
+              <span style="color:var(--text-faint); font-size:0.82rem;">no permissions</span>
+            {% endfor %}
+          </div>
+          <div class="sa-actions">
+            {% if sa.is_active %}
+              <span class="badge running"><span class="badge-dot"></span>active</span>
+              <form method="POST" action="{{ url_for('admin.revoke_sub_admin', sub_admin_id=sa.id) }}">
+                <button class="btn btn-ghost btn-sm" type="submit">Revoke</button>
+              </form>
+            {% else %}
+              <span class="badge stopped"><span class="badge-dot"></span>revoked</span>
+            {% endif %}
+            <form method="POST" action="{{ url_for('admin.delete_sub_admin', sub_admin_id=sa.id) }}"
+                  onsubmit="return confirm('Delete this sub-admin record permanently?')">
+              <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:18px;">No sub-admins yet.</p>
+      {% endif %}
+
+      <!-- Create sub-admin form -->
+      <details style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:var(--surface-2);">
+        <summary style="cursor:pointer; font-weight:600; font-size:0.9rem;">+ Add new sub-admin</summary>
+        <form method="POST" action="{{ url_for('admin.create_sub_admin') }}" style="margin-top:16px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <label style="font-size:0.82rem; color:var(--text-dim); display:block; margin-bottom:6px;">Username or email</label>
+              <input type="text" name="identifier" placeholder="user@example.com or username" required
+                     style="width:100%; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:var(--font-body); font-size:0.88rem; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:0.82rem; color:var(--text-dim); display:block; margin-bottom:6px;">Note (optional)</label>
+              <input type="text" name="note" placeholder="e.g. Payment team member"
+                     style="width:100%; padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:var(--font-body); font-size:0.88rem; box-sizing:border-box;">
+            </div>
+          </div>
+
+          <label style="font-size:0.82rem; color:var(--text-dim); display:block; margin-bottom:8px;">Grant permissions</label>
+          <div class="perm-checkbox-group">
+            {% for perm in ALL_PERMISSIONS %}
+            {% set icon, label, desc = PERMISSION_LABELS[perm] %}
+            <label class="perm-check-item">
+              <input type="checkbox" name="permissions" value="{{ perm }}">
+              <div>
+                <div class="perm-check-label">{{ icon }} {{ label }}</div>
+                <div class="perm-check-desc">{{ desc }}</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm" style="margin-top:4px;">Create sub-admin</button>
+        </form>
+      </details>
+    </div>
+
+    {% endif %}{# /is_super — sub-admin management #}
+
+    <!-- ── HELP TICKETS (super admin, or sub-admin with 'support') ── -->
+    {% if tickets is not none %}
+    <div class="panel">
+      <h3>Support tickets</h3>
+      <p style="color:var(--text-dim); font-size:0.82rem; margin-top:-8px; margin-bottom:14px;">User-submitted help tickets from the Help section — reply here to chat with the user.</p>
+      {% if tickets %}
+      {% for t in tickets %}
+      <div class="ticket-row" style="flex-direction:column; align-items:stretch;">
+        <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; width:100%;">
+          <div style="flex:0 0 32px;">
+            <span class="mono" style="font-size:0.75rem; color:var(--text-faint);">#{{ t.id }}</span>
+          </div>
+          <div style="flex:1; min-width:160px;">
+            <strong style="font-size:0.88rem;">{{ t.subject }}</strong>
+            <div class="rmeta">{{ t.user.username }} · {{ t.created_at.strftime('%b %d, %H:%M') }}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="ticket-badge {{ t.category }}">{{ t.category }}</span>
+            <span class="ticket-status {{ t.status }}" style="font-size:0.8rem; font-family:var(--font-mono);">{{ t.status }}</span>
+            {% if t.status != 'resolved' %}
+            <form method="POST" action="{{ url_for('admin.resolve_ticket', ticket_id=t.id) }}">
+              <button class="btn btn-ghost btn-sm" type="submit">Mark resolved</button>
+            </form>
+            {% endif %}
+            {% if is_super %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.download_ticket', ticket_id=t.id) }}">⬇ Download chat</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Conversation thread -->
+        <div class="tk-thread">
+          <div class="tk-msg tk-msg-user">
+            <div class="tk-msg-meta">{{ t.user.username }} · {{ t.created_at.strftime('%b %d, %H:%M') }}</div>
+            <div class="tk-msg-body">{{ t.body }}</div>
+          </div>
+          {% for m in t.messages %}
+          <div class="tk-msg {{ 'tk-msg-admin' if m.is_admin_reply else 'tk-msg-user' }}">
+            <div class="tk-msg-meta">{{ 'Admin (' ~ m.sender.username ~ ')' if m.is_admin_reply else m.sender.username }} · {{ m.created_at.strftime('%b %d, %H:%M') }}</div>
+            <div class="tk-msg-body">{{ m.body }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Reply box -->
+        <form method="POST" action="{{ url_for('admin.reply_ticket', ticket_id=t.id) }}" class="tk-reply-form">
+          <textarea name="body" rows="2" placeholder="Reply to {{ t.user.username }}…" required></textarea>
+          <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p style="color:var(--text-dim); font-size:0.9rem;">No tickets yet.</p>
+      {% endif %}
+    </div>
+    {% endif %}{# /tickets #}
+
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// User search
+const searchInput = document.getElementById('user-search');
+if (searchInput) {
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase();
+    document.querySelectorAll('#users-table tbody tr').forEach(row => {
+      row.style.display = row.dataset.search.includes(q) ? '' : 'none';
+    });
+  });
+}
+
+// AJAX admin actions
+document.querySelectorAll('.js-admin-action').forEach(form => {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    const res = await fetch(form.action, { method: 'POST' });
+    if (res.ok) {
+      const rowId = form.dataset.row;
+      if (rowId) {
+        const row = document.getElementById(rowId);
+        if (row) {
+          row.style.opacity = '0';
+          row.style.transition = 'opacity .3s';
+          setTimeout(() => row.remove(), 300);
+        }
+      }
+      const msg = form.dataset.successMsg;
+      if (msg) {
+        const flash = document.createElement('div');
+        flash.className = 'flash flash-success';
+        flash.style.cssText = 'max-width:var(--max);margin:10px auto;padding:0 28px;';
+        flash.textContent = msg;
+        document.body.prepend(flash);
+        setTimeout(() => flash.remove(), 3000);
+      }
+    } else {
+      btn.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}

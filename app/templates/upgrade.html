@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Upgrade to {{ plan.label }} — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap" style="max-width:520px;">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Upgrade</span>
+        <h1 class="page-title">Upgrade to {{ plan.label }}</h1>
+        <p class="page-sub">₹{{ plan.price_inr }} for {{ plan.duration_months }} months · {{ plan.max_deployments }} apps at once · custom domains{{ ' · priority support' if plan.get('features') and 'Priority support' in plan.features else '' }}</p>
+      </div>
+    </div>
+
+    {% if existing %}
+    <div class="panel" style="border-color:rgba(245,184,92,0.35); background:rgba(245,184,92,0.05); text-align:center;">
+      <p style="font-size:0.9rem;">You already have a pending request for this plan, submitted {{ existing.created_at.strftime('%b %d, %H:%M') }}. An admin needs to approve it before you can submit another.</p>
+      <a class="btn btn-ghost" href="{{ url_for('billing.pricing') }}" style="margin-top:14px;">Back to pricing</a>
+    </div>
+    {% else %}
+    <div class="panel" style="text-align:center;">
+      <h3 style="margin-bottom:18px;">Scan to pay ₹{{ plan.price_inr }}</h3>
+      <div class="qr-box">
+        <img src="{{ url_for('billing.qr_image', plan_key=plan_key) }}" alt="Payment QR code for {{ plan.label }} plan">
+      </div>
+      <div class="pay-note">
+        This is a demo/manual payment flow — scanning opens your UPI app with the amount
+        pre-filled. There's no live gateway wired up; after paying, submit your transaction
+        reference below and an admin will verify it manually and approve your plan.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Submit for approval</h3>
+      <form method="POST" action="{{ url_for('billing.submit_request', plan_key=plan_key) }}">
+        <div class="field">
+          <label for="reference_note">Transaction reference / UTR / note (optional)</label>
+          <input id="reference_note" name="reference_note" type="text" placeholder="e.g. UTR1234567890">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Submit for admin approval</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center; margin-top:20px;">
+      <a href="{{ url_for('billing.pricing') }}" style="color:var(--text-faint); font-size:0.85rem;">← Back to pricing</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

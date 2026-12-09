@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — DEPLiB{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="error-page">
+    <div class="code">{{ code }}</div>
+    <h2 style="font-family:var(--font-display);">{{ message }}</h2>
+    <a class="btn btn-primary" href="{{ url_for('landing') }}" style="margin-top:14px;">Back home</a>
+  </div>
+</div>
+{% endblock %}

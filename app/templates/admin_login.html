@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Admin sign-in — DEPLiB{% endblock %}
+{% block extra_head %}
+<style>
+  body{ overflow-x:hidden; }
+  header.nav{ display:none; }
+  footer{ display:none; }
+  .admin-login-shell{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(139,143,247,0.14), transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(94,234,212,0.10), transparent 50%),
+      #0A0E17;
+  }
+  .admin-login-card{width:100%; max-width:380px;}
+  .admin-badge{
+    display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.72rem;
+    color:var(--violet); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:18px;
+    padding:6px 12px; border:1px solid rgba(139,143,247,0.35); border-radius:20px; background:var(--violet-dim);
+  }
+  .admin-badge .dot{width:6px; height:6px; border-radius:50%; background:var(--violet); box-shadow:0 0 6px var(--violet);}
+  .admin-login-title{font-family:var(--font-display); font-size:1.5rem; font-weight:700; margin-bottom:6px;}
+  .admin-login-sub{color:var(--text-dim); font-size:0.88rem; margin-bottom:30px;}
+  .back-link{display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; color:var(--text-faint); margin-top:22px;}
+  .back-link:hover{color:var(--text-dim);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-login-shell">
+  <div class="admin-login-card">
+    <span class="admin-badge"><span class="dot"></span>Restricted access</span>
+    <div class="admin-login-title">Admin sign-in</div>
+    <div class="admin-login-sub">This is a private control-room login — not linked from anywhere in the app. Only the platform owner's account can get past this screen.</div>
+
+    <form method="POST" action="{{ url_for('admin.admin_login') }}">
+      <div class="field">
+        <label for="identifier">Email or username</label>
+        <input id="identifier" name="identifier" type="text" placeholder="you@example.com" value="{{ identifier or '' }}" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in to admin panel</button>
+    </form>
+
+    <a class="back-link" href="{{ url_for('landing') }}">← Back to DEPLiB</a>
+  </div>
+</div>
+{% endblock %}

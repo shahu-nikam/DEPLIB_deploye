@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_name }} — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Project</span>
+        <h1 class="page-title">{{ project.project_name }}</h1>
+        <p class="page-sub mono">{{ project.file_count }} files · {{ project.dependency_count }} dependencies · {{ project.size_kb }} KB · uploaded {{ project.upload_date.strftime('%b %d, %Y %H:%M') }}</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('dashboard.deploy', project_id=project.id) }}">
+          <button class="btn btn-primary btn-lg" type="submit" {{ 'disabled' if running_count >= limits.max_deployments }}>Deploy now</button>
+        </form>
+        <form method="POST" action="{{ url_for('dashboard.delete_project', project_id=project.id) }}"
+              onsubmit="return confirm('Delete this project and all its deployments?');">
+          <button class="btn btn-danger btn-lg" type="submit">Delete project</button>
+        </form>
+      </div>
+    </div>
+
+    {% if running_count >= limits.max_deployments %}
+    <div class="panel" style="border-color:rgba(245,184,92,0.35); background:rgba(245,184,92,0.05); margin-bottom:18px;">
+      <p style="font-size:0.9rem;">You're using all {{ limits.max_deployments }} concurrent app slots on the <strong>{{ limits.label }}</strong> plan. Stop a running deployment, or <a href="{{ url_for('billing.pricing') }}" style="color:var(--accent);">upgrade your plan</a> to run more at once.</p>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <h3>ML Engine prediction <span style="color:var(--text-faint); font-weight:400; font-size:0.8rem;">— trained on {{ prediction.trained_on_rows }} rows</span></h3>
+      <div class="kv-grid">
+        <div class="kv">
+          <div class="k">Expected startup time</div>
+          <div class="v accent">{{ prediction.startup_time_seconds }}s</div>
+        </div>
+        <div class="kv">
+          <div class="k">Success probability</div>
+          <div class="v violet">{{ (prediction.success_probability * 100)|round(1) }}%</div>
+        </div>
+      </div>
+      <div style="margin-top:18px;">
+        <div class="predict-bar-row">
+          <span class="label">Success probability</span>
+          <div class="predict-bar-track"><div class="predict-bar-fill" style="width:{{ (prediction.success_probability*100)|round(0) }}%;"></div></div>
+          <span class="val">{{ (prediction.success_probability*100)|round(0) }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Custom domain <span class="plan-tag {{ 'unlocked' if limits.custom_domain else 'locked' }}">{{ 'Pro/Legend' if not limits.custom_domain else 'Unlocked' }}</span></h3>
+      {% if limits.custom_domain %}
+      <form method="POST" action="{{ url_for('dashboard.set_domain', project_id=project.id) }}" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="field" style="flex:1; min-width:220px; margin-bottom:0;">
+          <label for="custom_domain">Slug</label>
+          <input id="custom_domain" name="custom_domain" type="text" placeholder="my-cool-app"
+                 value="{{ (project.custom_domain or '').replace(domain_suffix, '') }}">
+        </div>
+        <button class="btn btn-ghost" type="submit">Save</button>
+      </form>
+      {% if project.custom_domain %}
+      <p style="margin-top:12px; font-size:0.88rem; color:var(--text-dim);">
+        Live at: <a href="{{ url_for('proxy.serve', slug=project.custom_domain.split(domain_suffix)[0], subpath='') }}" target="_blank" class="mono" style="color:var(--accent);">/s/{{ project.custom_domain.split(domain_suffix)[0] }}/</a>
+        <span style="color:var(--text-faint);">— routes through DEPLiB's reverse proxy to whichever deployment is currently running.</span>
+      </p>
+      {% endif %}
+      {% else %}
+      <p style="font-size:0.88rem; color:var(--text-dim);">Custom domains are a Pro/Legend feature. <a href="{{ url_for('billing.pricing') }}" style="color:var(--accent);">Upgrade your plan</a> to get one for this project.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3>Deployments</h3>
+      {% if deployments %}
+      <table class="deploy-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Port</th>
+            <th>Started</th>
+            <th>Live stats</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dep in deployments %}
+          <tr id="dep-row-{{ dep.id }}">
+            <td><span class="badge {{ dep.status }}" id="badge-{{ dep.id }}"><span class="badge-dot"></span><span id="status-text-{{ dep.id }}">{{ dep.status }}</span></span></td>
+            <td class="mono" id="port-{{ dep.id }}">{{ dep.assigned_port or '—' }}</td>
+            <td class="mono">{{ dep.started_at.strftime('%b %d %H:%M') if dep.started_at else '—' }}</td>
+            <td>
+              <span class="live-stat" id="live-{{ dep.id }}" data-dep-id="{{ dep.id }}" data-status="{{ dep.status }}">
+                {% if dep.status == 'starting' %}deploying…{% elif dep.status == 'running' %}polling…{% else %}{{ dep.failure_reason or '—' }}{% endif %}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('dashboard.logs', deployment_id=dep.id) }}">Logs</a>
+              {% if dep.status == 'running' %}
+              <a class="btn btn-ghost btn-sm" href="http://127.0.0.1:{{ dep.assigned_port }}" target="_blank" rel="noopener">Open ↗</a>
+              <form method="POST" action="{{ url_for('dashboard.stop', deployment_id=dep.id) }}"><button class="btn btn-ghost btn-sm" type="submit">Stop</button></form>
+              <form method="POST" action="{{ url_for('dashboard.restart', deployment_id=dep.id) }}"><button class="btn btn-ghost btn-sm" type="submit">Restart</button></form>
+              {% elif dep.status == 'starting' %}
+              <span class="mono" style="font-size:0.78rem; color:var(--text-faint);">building…</span>
+              {% else %}
+              <form method="POST" action="{{ url_for('dashboard.restart', deployment_id=dep.id) }}"><button class="btn btn-ghost btn-sm" type="submit">Start again</button></form>
+              {% endif %}
+              <form method="POST" action="{{ url_for('dashboard.delete_deployment', deployment_id=dep.id) }}" onsubmit="return confirm('Remove this deployment record?');">
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--text-dim); font-size:0.9rem;">No deployments yet — click "Deploy now" above.</p>
+      {% endif %}
+    </div>
+  </div>
+</main>
+
+<!-- deploying overlay: shown while any deployment on this page is 'starting' -->
+<div id="deploy-overlay" class="deploy-overlay" style="display:none;">
+  <div class="deploy-overlay-card">
+    <div class="deploy-spinner"></div>
+    <div class="deploy-overlay-title">Deploying <span id="deploy-timer">00:00</span></div>
+    <div class="deploy-overlay-step" id="deploy-step">Starting…</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const overlay = document.getElementById('deploy-overlay');
+  const timerEl = document.getElementById('deploy-timer');
+  const stepEl = document.getElementById('deploy-step');
+
+  function fmt(s) {
+    const m = Math.floor(s / 60).toString().padStart(2, '0');
+    const sec = Math.floor(s % 60).toString().padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  async function pollStats() {
+    const nodes = document.querySelectorAll('[id^="live-"]');
+    let anyStarting = false;
+
+    for (const node of nodes) {
+      const depId = node.dataset.depId;
+      try {
+        const res = await fetch(`/deployment/${depId}/status`);
+        const data = await res.json();
+
+        if (data.status === 'starting') {
+          anyStarting = true;
+          node.textContent = `deploying… ${fmt(data.elapsed_seconds)}`;
+          timerEl.textContent = fmt(data.elapsed_seconds);
+          stepEl.textContent = data.step || 'Starting…';
+        } else if (data.status === 'running') {
+          node.textContent = `CPU ${data.cpu_percent}% · RAM ${data.memory_mb}MB · up ${data.uptime_seconds}s`;
+          const badge = document.getElementById(`badge-${depId}`);
+          const statusText = document.getElementById(`status-text-${depId}`);
+          if (badge && !badge.className.includes('running')) {
+            badge.className = 'badge running';
+            statusText.textContent = 'running';
+            setTimeout(() => window.location.reload(), 900); // reveal action buttons + port
+          }
+        } else {
+          node.textContent = data.status + (data.failure_reason ? `: ${data.failure_reason}` : '');
+          const badge = document.getElementById(`badge-${depId}`);
+          const statusText = document.getElementById(`status-text-${depId}`);
+          if (badge && !badge.className.includes(data.status)) {
+            badge.className = `badge ${data.status}`;
+            statusText.textContent = data.status;
+            setTimeout(() => window.location.reload(), 900);
+          }
+        }
+      } catch (e) { /* ignore transient errors */ }
+    }
+
+    overlay.style.display = anyStarting ? 'flex' : 'none';
+  }
+
+  pollStats();
+  setInterval(pollStats, 1000);
+</script>
+{% endblock %}

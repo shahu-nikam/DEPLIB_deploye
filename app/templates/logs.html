@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Logs — Deployment #{{ deployment.id }} — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Deployment #{{ deployment.id }}</span>
+        <h1 class="page-title">{{ deployment.project.project_name }} logs</h1>
+        <p class="page-sub">Status: <span class="badge {{ deployment.status }}"><span class="badge-dot"></span>{{ deployment.status }}</span></p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a class="btn btn-ghost" href="{{ url_for('dashboard.project_detail', project_id=deployment.project_id) }}">← Back to project</a>
+        <a class="btn btn-primary" href="{{ url_for('dashboard.download_logs', deployment_id=deployment.id) }}">Download log file</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Process output</h3>
+      <div class="log-view">{{ content if content else 'No output captured yet.' }}</div>
+    </div>
+
+    <div class="panel">
+      <h3>Activity timeline</h3>
+      {% for item in activity %}
+      <div class="activity-item">
+        <span class="activity-time">{{ item.timestamp.strftime('%b %d %H:%M:%S') }}</span>
+        <span>{{ item.action }}</span>
+      </div>
+      {% else %}
+      <p style="color:var(--text-dim); font-size:0.9rem;">No activity recorded.</p>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock %}

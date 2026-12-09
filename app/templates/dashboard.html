@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Control plane</span>
+        <h1 class="page-title">Your deployments</h1>
+        <p class="page-sub">Idle apps auto-stop after {{ idle_timeout }} minutes of inactivity.</p>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('dashboard.upload') }}">+ Upload project</a>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="num">{{ projects|length }}</div><div class="label">Projects</div></div>
+      <div class="stat-card"><div class="num" style="color:var(--accent)">{{ running_count }}</div><div class="label">Currently running</div></div>
+      <div class="stat-card"><div class="num">{{ total_deployments }}</div><div class="label">Total deployments</div></div>
+    </div>
+
+    <div class="panel" style="display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:14px;">
+      <div>
+        <h3 style="margin-bottom:4px;">{{ limits.label }} plan <span class="mono" style="color:var(--text-faint); font-weight:400; font-size:0.82rem;">— ₹{{ limits.price_inr }}/mo</span></h3>
+        <p style="font-size:0.85rem; color:var(--text-dim);">{{ running_count }} / {{ limits.max_deployments }} concurrent app slots used · custom domains {{ 'enabled' if limits.custom_domain else 'locked' }}</p>
+      </div>
+      <div style="flex:1; max-width:260px; min-width:160px;">
+        <div class="predict-bar-track"><div class="predict-bar-fill" style="width:{{ (running_count / limits.max_deployments * 100)|round(0) }}%; background:var(--accent);"></div></div>
+      </div>
+      {% if current_user.plan != 'legend' %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('billing.pricing') }}">Upgrade</a>
+      {% endif %}
+    </div>
+
+    <div class="panel" style="margin-bottom:32px;">
+      <h3 style="margin-bottom:10px;">Subscription status</h3>
+      {% if subscription_active %}
+        <p style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+          <span class="badge running"><span class="badge-dot"></span>active</span>
+          Your <strong>{{ limits.label }}</strong> subscription is active
+          {% if current_user.plan_since %}since {{ current_user.plan_since.strftime('%b %d, %Y') }}{% endif %}.
+        </p>
+        {% if last_approved_request %}
+        <p class="rmeta" style="margin-top:6px;">
+          Last verified payment: ₹{{ plans[last_approved_request.plan_requested].price_inr }}
+          for {{ plans[last_approved_request.plan_requested].label }},
+          verified {{ last_approved_request.reviewed_at.strftime('%b %d, %Y') if last_approved_request.reviewed_at else '' }}.
+        </p>
+        {% endif %}
+      {% else %}
+        <p style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+          <span class="badge stopped"><span class="badge-dot"></span>no active subscription</span>
+          You're on the Free plan.
+        </p>
+      {% endif %}
+
+      {% if pending_request %}
+        <p class="rmeta" style="margin-top:10px; color:var(--amber);">
+          ⏳ Your ₹{{ plans[pending_request.plan_requested].price_inr }}
+          {{ plans[pending_request.plan_requested].label }} upgrade is submitted and waiting for admin verification.
+        </p>
+      {% endif %}
+    </div>
+
+    {% if projects %}
+    <div class="project-grid">
+      {% for project in projects %}
+      {% set dep = project.latest_deployment %}
+      <a class="pcard" href="{{ url_for('dashboard.project_detail', project_id=project.id) }}">
+        <div class="pcard-top">
+          <div>
+            <h3>{{ project.project_name }}</h3>
+            <div class="meta">uploaded {{ project.upload_date.strftime('%b %d, %Y') }}</div>
+          </div>
+          {% if dep %}
+            <span class="badge {{ dep.status }}"><span class="badge-dot"></span>{{ dep.status }}</span>
+          {% else %}
+            <span class="badge stopped"><span class="badge-dot"></span>not deployed</span>
+          {% endif %}
+        </div>
+        <div class="stats-line">
+          <span>{{ project.file_count }} files</span>
+          <span>{{ project.dependency_count }} deps</span>
+          <span>{{ project.size_kb }} KB</span>
+        </div>
+        {% if dep and dep.status == 'running' %}
+          <div class="stats-line"><span style="color:var(--accent)">● port {{ dep.assigned_port }}</span></div>
+        {% elif dep and dep.status == 'starting' %}
+          <div class="stats-line"><span style="color:var(--amber)">● deploying…</span></div>
+        {% endif %}
+        {% if project.custom_domain %}
+          <div class="stats-line mono" style="color:var(--violet);">/s/{{ project.custom_domain.split(config.CUSTOM_DOMAIN_SUFFIX)[0] }}</div>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>No projects yet</h3>
+      <p>Upload a Flask project as a ZIP to get your first deployment running.</p>
+      <br>
+      <a class="btn btn-primary" href="{{ url_for('dashboard.upload') }}">Upload your first project</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

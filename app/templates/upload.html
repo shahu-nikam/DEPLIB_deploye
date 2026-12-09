@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Upload project — DEPLiB{% endblock %}
+{% block content %}
+<main class="page">
+  <div class="wrap" style="max-width:640px;">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Module 3</span>
+        <h1 class="page-title">Upload a Flask project</h1>
+        <p class="page-sub">We'll validate the structure before anything is deployed.</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('dashboard.upload') }}" enctype="multipart/form-data" id="upload-form">
+      <div class="field">
+        <label for="project_name">Project name</label>
+        <input id="project_name" name="project_name" type="text" placeholder="my-flask-app">
+      </div>
+
+      <div class="field">
+        <label for="custom_domain">Custom domain slug {% if not current_user.plan_limits.custom_domain %}<span style="color:var(--text-faint); font-weight:400;">— Pro/Legend feature, upgrade to use</span>{% endif %}</label>
+        <input id="custom_domain" name="custom_domain" type="text" placeholder="my-cool-app" {{ 'disabled' if not current_user.plan_limits.custom_domain }}>
+        {% if current_user.plan_limits.custom_domain %}
+        <p style="font-size:0.78rem; color:var(--text-faint); margin-top:6px;">Reachable at <span class="mono">/s/&lt;slug&gt;{{ config.CUSTOM_DOMAIN_SUFFIX }}</span> once deployed. Leave blank to skip.</p>
+        {% endif %}
+      </div>
+
+      <label class="dropzone" id="dropzone" for="project_zip">
+        <div style="font-size:2rem;">📦</div>
+        <h3>Drop your ZIP here, or click to browse</h3>
+        <p>Must contain app.py and requirements.txt at the project root</p>
+        <div class="fname" id="fname"></div>
+      </label>
+      <input type="file" name="project_zip" id="project_zip" accept=".zip" style="display:none;" required>
+
+      <div class="panel" style="margin-top:20px;">
+        <h3>What gets checked</h3>
+        <ul class="req-list">
+          <li>app.py exists at the project root</li>
+          <li>requirements.txt exists at the project root</li>
+          <li>templates/ and static/ folders (recommended, not required)</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top:20px;">Upload &amp; validate</button>
+    </form>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const input = document.getElementById('project_zip');
+  const fname = document.getElementById('fname');
+
+  input.addEventListener('change', () => {
+    if (input.files.length) fname.textContent = input.files[0].name;
+  });
+
+  ['dragenter','dragover'].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('dragover'); })
+  );
+  ['dragleave','drop'].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('dragover'); })
+  );
+  dropzone.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) {
+      input.files = e.dataTransfer.files;
+      fname.textContent = input.files[0].name;
+    }
+  });
+</script>
+{% endblock %}

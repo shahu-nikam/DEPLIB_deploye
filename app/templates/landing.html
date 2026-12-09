@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}DEPLiB — Your's Dream Our Stream{% endblock %}
+{% block extra_head %}
+<style>
+  .hero{position:relative; padding:70px 0 60px; z-index:1;}
+  .hero-grid{display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;}
+  .eyebrow{display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.76rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); background:var(--accent-dim); border:1px solid rgba(94,234,212,0.25); padding:6px 12px; border-radius:100px; margin-bottom:22px;}
+  .eyebrow-dot{width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent);}
+  h1.headline{font-family:var(--font-display); font-weight:700; letter-spacing:-0.03em; font-size:clamp(2.1rem, 4vw, 3.2rem); line-height:1.08; margin-bottom:22px;}
+  h1.headline .hl{color:var(--accent);}
+  .sub{font-size:1.06rem; color:var(--text-dim); max-width:520px; margin-bottom:30px;}
+  .hero-actions{display:flex; gap:12px; margin-bottom:32px; flex-wrap:wrap;}
+  .hero-meta{display:flex; gap:24px; flex-wrap:wrap;}
+  .hero-meta div{font-size:0.82rem; color:var(--text-faint); font-family:var(--font-mono);}
+  .hero-meta strong{color:var(--text); font-weight:600; font-family:var(--font-body);}
+
+  .terminal{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; box-shadow:0 30px 60px -25px rgba(0,0,0,0.6);}
+  .terminal-bar{display:flex; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--border-soft); background:var(--bg-raised);}
+  .dot{width:10px; height:10px; border-radius:50%;}
+  .dot.r{background:#F4776C;} .dot.y{background:#F5B85C;} .dot.g{background:#5EEAD4;}
+  .terminal-title{margin-left:8px; font-family:var(--font-mono); font-size:0.74rem; color:var(--text-faint);}
+  .terminal-body{padding:22px 20px; font-family:var(--font-mono); font-size:0.83rem; min-height:250px;}
+  .term-line{display:flex; gap:10px; margin-bottom:11px; opacity:0; animation:termIn .45s ease forwards;}
+  .term-line .t-prompt{color:var(--violet); flex-shrink:0;}
+  .term-line .t-out{color:var(--text-dim);}
+  .term-line .t-ok{color:var(--accent); font-weight:700;}
+  .term-line .t-white{color:var(--text);}
+  .port-flow{display:flex; align-items:center; gap:10px; margin:16px 0 18px 20px; flex-wrap:wrap;}
+  .port-chip{font-family:var(--font-mono); font-size:0.78rem; padding:5px 11px; border-radius:7px; border:1px solid var(--border);}
+  .port-chip.busy{color:var(--amber); border-color:rgba(245,184,92,0.35); background:rgba(245,184,92,0.08);}
+  .port-chip.free{color:var(--accent); border-color:rgba(94,234,212,0.35); background:rgba(94,234,212,0.08);}
+  .cursor{display:inline-block; width:7px; height:14px; background:var(--accent); animation:blink 1s step-end infinite; vertical-align:middle; margin-left:2px;}
+  @keyframes blink{50%{opacity:0;}}
+  @keyframes termIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+  .term-line:nth-child(1){animation-delay:.1s} .term-line:nth-child(2){animation-delay:.5s}
+  .term-line:nth-child(3){animation-delay:.9s} .term-line:nth-child(4){animation-delay:1.3s}
+  .term-line:nth-child(5){animation-delay:1.9s} .term-line:nth-child(6){animation-delay:2.3s}
+
+  section.section{position:relative; z-index:1; padding:76px 0;}
+  .section-head{max-width:600px; margin-bottom:44px;}
+  .section-head.center{max-width:640px; margin-left:auto; margin-right:auto; text-align:center;}
+  h2.section-title{font-family:var(--font-display); font-weight:700; letter-spacing:-0.02em; font-size:clamp(1.6rem, 2.6vw, 2.2rem); margin-bottom:12px;}
+  .section-desc{color:var(--text-dim); font-size:1rem;}
+
+  .workflow{display:flex; flex-wrap:wrap;}
+  .wf-step{flex:1 1 190px; padding:20px 18px; border:1px solid var(--border-soft); background:var(--surface); margin:-1px 0 0 -1px;}
+  .wf-num{font-family:var(--font-mono); font-size:0.75rem; color:var(--accent); margin-bottom:8px; display:block;}
+  .wf-title{font-family:var(--font-display); font-weight:600; font-size:0.98rem; margin-bottom:5px;}
+  .wf-desc{font-size:0.83rem; color:var(--text-faint);}
+
+  .modules{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;}
+  .mcard{border:1px solid var(--border); border-radius:var(--radius); padding:24px 22px; background:var(--surface); transition:border-color .2s, transform .2s;}
+  .mcard:hover{border-color:var(--text-faint); transform:translateY(-2px);}
+  .micon{width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:16px; background:var(--surface-2); border:1px solid var(--border-soft);}
+  .mcard h3{font-family:var(--font-display); font-size:1.02rem; font-weight:600; margin-bottom:7px;}
+  .mcard p{font-size:0.87rem; color:var(--text-dim);}
+
+  .cta-band{border:1px solid var(--border); border-radius:var(--radius-lg); background:radial-gradient(circle at 20% 20%, rgba(94,234,212,0.10), transparent 55%), var(--surface); padding:50px 44px; display:flex; align-items:center; justify-content:space-between; gap:26px; flex-wrap:wrap;}
+  .cta-band h3{font-family:var(--font-display); font-size:1.55rem; font-weight:700; margin-bottom:6px;}
+  .cta-band p{color:var(--text-dim);}
+
+  @media (max-width:920px){ .hero-grid{grid-template-columns:1fr;} .modules{grid-template-columns:1fr 1fr;} }
+  @media (max-width:600px){ .modules{grid-template-columns:1fr;} .workflow{flex-direction:column;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Zero-config Flask deployment</span>
+      <h1 class="headline">Ship your Flask app<br>without touching a <span class="hl">server</span>.</h1>
+      <p class="sub">Upload a ZIP, click deploy. DEPLiB validates the project, installs dependencies in an isolated venv, finds a free port automatically, and shuts everything down the moment it goes idle.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Deploy your first app</a>
+        <a class="btn btn-ghost btn-lg" href="#workflow">See how it works</a>
+      </div>
+      <div class="hero-meta">
+        <div><strong>0</strong> manual port configs</div>
+        <div><strong>1‑click</strong> deploy &amp; teardown</div>
+        <div><strong>ML‑backed</strong> failure prediction</div>
+      </div>
+    </div>
+
+    <div class="terminal" aria-hidden="true">
+      <div class="terminal-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="terminal-title">deploy — my_flask_app.zip</span>
+      </div>
+      <div class="terminal-body">
+        <div class="term-line"><span class="t-prompt">$</span><span class="t-white">DEPLiB upload my_flask_app.zip</span></div>
+        <div class="term-line"><span class="t-prompt">›</span><span class="t-out">validating app.py, requirements.txt … ok</span></div>
+        <div class="term-line"><span class="t-prompt">›</span><span class="t-out">building venv, installing dependencies … done</span></div>
+        <div class="term-line"><span class="t-prompt">›</span><span class="t-white">requesting port 5100</span></div>
+        <div class="port-flow">
+          <span class="port-chip busy">5100 — busy</span>
+          <span style="color:var(--text-faint)">→</span>
+          <span class="port-chip free">5278 — free</span>
+        </div>
+        <div class="term-line"><span class="t-prompt">✓</span><span class="t-ok">app running on :5278<span class="cursor"></span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="workflow">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">The flow</span>
+      <h2 class="section-title">From ZIP to running app, in order.</h2>
+      <p class="section-desc">Every deployment moves through the same predictable pipeline.</p>
+    </div>
+    <div class="workflow">
+      <div class="wf-step"><span class="wf-num">01</span><div class="wf-title">Upload</div><div class="wf-desc">Drop in a Flask project as a ZIP file.</div></div>
+      <div class="wf-step"><span class="wf-num">02</span><div class="wf-title">Validate</div><div class="wf-desc">Checks for app.py and requirements.txt.</div></div>
+      <div class="wf-step"><span class="wf-num">03</span><div class="wf-title">Predict</div><div class="wf-desc">ML engine estimates startup time and success odds.</div></div>
+      <div class="wf-step"><span class="wf-num">04</span><div class="wf-title">Allocate port</div><div class="wf-desc">Finds the nearest free port and reserves it.</div></div>
+      <div class="wf-step"><span class="wf-num">05</span><div class="wf-title">Deploy</div><div class="wf-desc">Builds a venv, installs deps, launches the server.</div></div>
+      <div class="wf-step"><span class="wf-num">06</span><div class="wf-title">Auto-shutdown</div><div class="wf-desc">Stops the app once it's been idle too long.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="modules">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="kicker">Under the hood</span>
+      <h2 class="section-title">Real modules, actually running.</h2>
+      <p class="section-desc">Every module below is live code in this app — not a mockup.</p>
+    </div>
+    <div class="modules">
+      <div class="mcard"><div class="micon">🔐</div><h3>Authentication</h3><p>Registration, hashed passwords, and session-based login via Flask-Login.</p></div>
+      <div class="mcard"><div class="micon">📦</div><h3>Project Upload</h3><p>ZIP validation for app.py, requirements.txt, templates/, and static/.</p></div>
+      <div class="mcard"><div class="micon">⚙️</div><h3>Deployment Engine</h3><p>Builds an isolated virtualenv, installs dependencies, launches Flask.</p></div>
+      <div class="mcard"><div class="micon">🔌</div><h3>Dynamic Port Manager</h3><p>Socket-checks for conflicts and hands out the next free port.</p></div>
+      <div class="mcard"><div class="micon">📈</div><h3>Server Monitor</h3><p>Live CPU, RAM, and uptime per process via psutil, polled from your dashboard.</p></div>
+      <div class="mcard"><div class="micon">⏻</div><h3>Auto Shutdown</h3><p>A background thread stops idle deployments and releases their ports.</p></div>
+      <div class="mcard"><div class="micon">🧠</div><h3>ML Engine</h3><p>A trained RandomForest + LogisticRegression pair predicts startup time and success probability.</p></div>
+      <div class="mcard"><div class="micon">📊</div><h3>Dashboard</h3><p>Every project, deployment, and port in one place.</p></div>
+      <div class="mcard"><div class="micon">🗒️</div><h3>Activity Logs</h3><p>Every action — deploy, stop, restart, auto-shutdown — timestamped per deployment.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="cta">
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h3>Stop configuring ports by hand.</h3>
+        <p>Create an account and deploy your first Flask app in minutes.</p>
+      </div>
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create free account</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}DEPLIB{% endblock %}</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+<a class="logo" href="{{ url_for('landing') }}"><img class="logo-mark" src="{{ url_for('static', filename='images/logo.png') }}" alt="DEPLIB logo">DEPLIB</a>
+    {% if current_user.is_authenticated %}
+    <nav class="links">
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.index') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.') }}">Admin panel</a>
+      {% elif is_sub_admin %}
+      <a href="{{ url_for('admin.index') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.') }}">My panel</a>
+      {% elif endpoint_exists('dashboard.index') %}
+      <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.endpoint == 'dashboard.index' }}">Dashboard</a>
+      <a href="{{ url_for('dashboard.upload') }}" class="{{ 'active' if request.endpoint == 'dashboard.upload' }}">Upload project</a>
+      <a href="{{ url_for('billing.pricing') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('billing.') }}">Pricing</a>
+      {% if endpoint_exists('help.index') %}
+      <a href="{{ url_for('help.index') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('help.') }}">Help</a>
+      {% endif %}
+      {% else %}
+      <span style="color:var(--text-faint); font-size:0.85rem;">This is the admin server — no access here.</span>
+      {% endif %}
+    </nav>
+    <div class="nav-actions">
+      {% if current_user.is_admin %}
+      <span class="plan-chip" style="border-color:var(--violet); color:var(--violet);">Super admin</span>
+      {% else %}
+      <a class="plan-chip plan-{{ current_user.plan }}" href="{{ url_for('billing.pricing') }}">{{ current_user.plan_limits.label }}</a>
+      {% endif %}
+      <span class="user-chip">{{ current_user.username }}</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.logout') }}">Sign out</a>
+    </div>
+    {% else %}
+    <nav class="links">
+      <a href="{{ url_for('landing') }}#modules">Modules</a>
+      <a href="{{ url_for('landing') }}#workflow">Workflow</a>
+      <a href="{{ url_for('billing.pricing') }}">Pricing</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Get started</a>
+    </div>
+    {% endif %}
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes">
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+{% if current_user.is_authenticated and not current_user.is_admin and not is_sub_admin and endpoint_exists('dashboard.index') %}
+  {% include "_help_widget.html" %}
+{% endif %}
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© 2026 DEPLiB</span>
+    <span>Intelligent Flask deployment &amp; dynamic server management</span>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

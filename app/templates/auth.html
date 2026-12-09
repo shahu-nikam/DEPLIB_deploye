@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sign in' if mode == 'login' else 'Create account' }} — DEPLiB{% endblock %}
+{% block extra_head %}
+<style>
+  body{ overflow-x:hidden; }
+  header.nav{ display:none; }
+  footer{ display:none; }
+  .login-shell{min-height:100vh; display:grid; grid-template-columns:1fr 1fr;}
+
+  .brand-panel{
+    position:relative; overflow:hidden;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(94,234,212,0.16), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(139,143,247,0.18), transparent 50%),
+      linear-gradient(160deg, #0D1220, #171029 70%);
+    padding:52px; display:flex; flex-direction:column; justify-content:space-between;
+    border-right:1px solid var(--border-soft);
+  }
+  .brand-top .logo{color:var(--text); margin-bottom:60px;}
+  .brand-copy h2{font-family:var(--font-display); font-weight:700; font-size:2.05rem; line-height:1.15; letter-spacing:-0.02em; margin-bottom:16px; max-width:420px;}
+  .brand-copy h2 .hl{color:var(--accent);}
+  .brand-copy p{color:var(--text-dim); max-width:400px; margin-bottom:28px; font-size:0.98rem;}
+  .brand-checklist{display:flex; flex-direction:column; gap:14px; margin-bottom:40px;}
+  .brand-checklist li{list-style:none; display:flex; gap:12px; align-items:center; font-size:0.92rem; color:var(--text);}
+  .check-ico{width:22px; height:22px; border-radius:6px; background:var(--accent-dim); border:1px solid rgba(94,234,212,0.35); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--accent); font-size:0.72rem; font-family:var(--font-mono);}
+  .float-cards{position:relative; height:130px; margin-top:auto;}
+  .fcard{position:absolute; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-family:var(--font-mono); font-size:0.76rem; box-shadow:0 20px 40px -20px rgba(0,0,0,0.6); animation:floaty 6s ease-in-out infinite;}
+  .fcard.c1{top:0; left:0; animation-delay:0s; color:var(--amber);}
+  .fcard.c2{top:16px; left:150px; animation-delay:1.2s; color:var(--accent);}
+  .fcard.c3{top:74px; left:40px; animation-delay:2.4s; color:var(--violet);}
+  @keyframes floaty{0%,100%{transform:translateY(0);} 50%{transform:translateY(-9px);}}
+
+  .form-panel{display:flex; align-items:center; justify-content:center; padding:40px;}
+  .form-card{width:100%; max-width:400px;}
+  .back-link{display:inline-flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--text-faint); margin-bottom:30px;}
+  .back-link:hover{color:var(--text-dim);}
+  .tabs{display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:11px; padding:4px; margin-bottom:28px;}
+  .tab-btn{flex:1; text-align:center; padding:9px 0; border-radius:8px; font-size:0.88rem; font-weight:600; color:var(--text-faint); transition:all .15s;}
+  .tab-btn.active{background:var(--surface-2); color:var(--text);}
+  .form-title{font-family:var(--font-display); font-size:1.45rem; font-weight:700; margin-bottom:6px;}
+  .form-sub{color:var(--text-dim); font-size:0.9rem; margin-bottom:26px;}
+  .field-row{display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;}
+  .remember{display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--text-dim);}
+  .remember input{width:14px; height:14px; accent-color:var(--accent);}
+  .switch-line{text-align:center; margin-top:22px; font-size:0.88rem; color:var(--text-faint);}
+  .switch-line a{color:var(--accent); font-weight:600;}
+
+  @media (max-width:920px){ .login-shell{grid-template-columns:1fr;} .brand-panel{display:none;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-shell">
+  <div class="brand-panel">
+   <div class="brand-top"><a class="logo" href="{{ url_for('landing') }}"><img class="logo-mark" src="{{ url_for('static', filename='images/logo.png') }}" alt="DEPLIB logo">DEPLIB</a></div>
+    <div class="brand-copy">
+      <h2>Your Flask apps, <span class="hl">deployed and self-managing.</span></h2>
+      <p>One dashboard for uploading, deploying, monitoring, and auto-shutting-down every project you run.</p>
+      <ul class="brand-checklist">
+        <li><span class="check-ico">✓</span> Automatic port allocation, no conflicts</li>
+        <li><span class="check-ico">✓</span> Live CPU, RAM, and uptime monitoring</li>
+        <li><span class="check-ico">✓</span> ML-predicted startup time and failure risk</li>
+        <li><span class="check-ico">✓</span> Idle apps shut down automatically</li>
+      </ul>
+    </div>
+    <div class="float-cards" aria-hidden="true">
+      <div class="fcard c1">:5100 — busy</div>
+      <div class="fcard c2">:5278 — running ✓</div>
+      <div class="fcard c3">CPU 12% · RAM 180MB</div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-card">
+      <a class="back-link" href="{{ url_for('landing') }}">← Back to overview</a>
+
+      <div class="tabs">
+        <a class="tab-btn {{ 'active' if mode == 'login' }}" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="tab-btn {{ 'active' if mode == 'register' }}" href="{{ url_for('auth.register') }}">Create account</a>
+      </div>
+
+      {% if mode == 'login' %}
+        <div class="form-title">Welcome back</div>
+        <div class="form-sub">Sign in to manage your deployments.</div>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <div class="field">
+            <label for="email">Email or username</label>
+            <input id="email" name="email" type="text" placeholder="you@example.com" value="{{ email or '' }}" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <div class="field-row">
+            <label class="remember"><input type="checkbox" name="remember"> Remember me</label>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
+        </form>
+        <div class="switch-line">New to DEPLiB? <a href="{{ url_for('auth.register') }}">Create an account</a></div>
+      {% else %}
+        <div class="form-title">Create your account</div>
+        <div class="form-sub">Start deploying Flask apps in minutes.</div>
+        <form method="POST" action="{{ url_for('auth.register') }}">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" placeholder="janedoe" value="{{ username or '' }}" autocomplete="username" required minlength="3">
+          </div>
+          <div class="field">
+            <label for="reg-email">Email</label>
+            <input id="reg-email" name="email" type="email" placeholder="you@example.com" value="{{ email or '' }}" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="reg-password">Password</label>
+            <input id="reg-password" name="password" type="password" placeholder="Minimum 8 characters" autocomplete="new-password" required minlength="8">
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">Create account</button>
+        </form>
+        <div class="switch-line">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

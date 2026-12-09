@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+{% block title %}Help & Support — DEPLiB{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Help page layout ─────────────────────────────────── */
+.help-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .help-grid { grid-template-columns: 1fr; }
+}
+
+/* Sidebar nav */
+.help-sidebar {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 8px;
+  position: sticky;
+  top: 80px;
+}
+.help-nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all .15s;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.help-nav-item:hover { color: var(--text); background: var(--surface-2); }
+.help-nav-item.active { color: var(--accent); background: var(--accent-dim); }
+.help-nav-item .hn-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+/* Sections */
+.help-section { display: none; }
+.help-section.active { display: block; }
+
+/* FAQ accordion */
+.faq-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.faq-q {
+  padding: 14px 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface);
+  transition: background .15s;
+}
+.faq-q:hover { background: var(--surface-2); }
+.faq-q .faq-arrow { font-size: 0.7rem; color: var(--text-faint); transition: transform .2s; }
+.faq-item.open .faq-arrow { transform: rotate(90deg); }
+.faq-a {
+  display: none;
+  padding: 0 16px 14px;
+  font-size: 0.87rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+  background: var(--surface);
+}
+.faq-item.open .faq-a { display: block; }
+
+/* Tutorial cards */
+.tut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 14px; }
+.tut-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  background: var(--surface);
+  transition: border-color .2s;
+}
+.tut-card:hover { border-color: var(--accent); }
+.tut-card .tut-icon { font-size: 1.5rem; margin-bottom: 10px; }
+.tut-card h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
+.tut-card p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; }
+.tut-steps {
+  margin-top: 10px;
+  padding-left: 0;
+  list-style: none;
+  counter-reset: step-counter;
+}
+.tut-steps li {
+  counter-increment: step-counter;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  padding: 4px 0 4px 28px;
+  position: relative;
+  border-left: 1px solid var(--border);
+  margin-left: 10px;
+}
+.tut-steps li::before {
+  content: counter(step-counter);
+  position: absolute; left: -10px; top: 3px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent); font-family: var(--font-mono); font-weight: 700;
+}
+
+/* Contact form */
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .contact-grid { grid-template-columns: 1fr; } }
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.field-group label { font-size: 0.82rem; color: var(--text-dim); font-weight: 500; }
+.field-group input,
+.field-group select,
+.field-group textarea {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  transition: border-color .15s;
+}
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.field-full { grid-column: 1 / -1; }
+
+/* Cancel subscription */
+.cancel-box {
+  border: 1px solid rgba(244,119,108,0.25);
+  border-radius: var(--radius);
+  background: var(--danger-dim);
+  padding: 20px 22px;
+  margin-top: 20px;
+}
+.cancel-box h4 { color: var(--danger); margin-bottom: 6px; font-size: 0.95rem; }
+.cancel-box p { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 14px; }
+
+/* My tickets (Contact Support) ─────────────────── */
+.mt-ticket {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.mt-ticket-head {
+  padding: 12px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer;
+  background: var(--surface);
+  transition: background .15s;
+}
+.mt-ticket-head:hover { background: var(--surface-2); }
+.mt-ticket .faq-arrow { font-size: 0.7rem; color: var(--text-faint); transition: transform .2s; }
+.mt-ticket.open .faq-arrow { transform: rotate(90deg); }
+.mt-ticket-body { display: none; padding: 14px 16px; background: var(--surface); }
+.mt-ticket.open .mt-ticket-body { display: block; }
+
+.ticket-badge { padding: 3px 10px; border-radius: 100px; font-size: 0.72rem; font-family: var(--font-mono); border: 1px solid var(--border); }
+.ticket-badge.billing { color: var(--amber); border-color: rgba(245,184,92,0.3); }
+.ticket-badge.deployment { color: var(--accent); border-color: rgba(94,234,212,0.3); }
+.ticket-badge.account { color: var(--violet); border-color: rgba(139,143,247,0.3); }
+.ticket-badge.general { color: var(--text-dim); }
+.ticket-status.open { color: var(--danger); }
+.ticket-status.in_progress { color: var(--amber); }
+.ticket-status.resolved { color: var(--accent); }
+
+.tk-thread {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-bottom: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.tk-msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; font-size: 0.85rem; line-height: 1.5; }
+.tk-msg-user { align-self: flex-end; background: var(--accent-dim); border: 1px solid rgba(94,234,212,0.3); border-bottom-right-radius: 4px; }
+.tk-msg-admin { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.tk-msg-meta { font-size: 0.7rem; color: var(--text-faint); margin-bottom: 3px; font-family: var(--font-mono); }
+.tk-msg-body { color: var(--text); white-space: pre-wrap; }
+.tk-reply-form { display: flex; gap: 8px; align-items: flex-end; }
+.tk-reply-form textarea {
+  flex: 1; padding: 8px 12px; border-radius: 10px; resize: vertical;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-family: var(--font-body); font-size: 0.85rem;
+}
+.tk-reply-form textarea:focus { outline: none; border-color: var(--accent); }
+
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <span class="kicker">Support center</span>
+        <h1 class="page-title">Help &amp; Support</h1>
+        <p class="page-sub">Everything you need — guides, FAQs, tutorials, and direct support.</p>
+      </div>
+    </div>
+
+    <div class="help-grid">
+      <!-- Sidebar -->
+      <aside class="help-sidebar">
+        <button class="help-nav-item active" onclick="switchSection('getting-started', this)">
+          <span class="hn-icon">🚀</span> Getting Started
+        </button>
+        <button class="help-nav-item" onclick="switchSection('faq', this)">
+          <span class="hn-icon">❓</span> FAQ
+        </button>
+        <button class="help-nav-item" onclick="switchSection('tutorials', this)">
+          <span class="hn-icon">📖</span> How-to Tutorials
+        </button>
+        <button class="help-nav-item" onclick="switchSection('contact', this)">
+          <span class="hn-icon">📨</span> Contact Support
+        </button>
+        <button class="help-nav-item" onclick="switchSection('billing-help', this)">
+          <span class="hn-icon">💳</span> Billing &amp; Plans
+        </button>
+      </aside>
+
+      <!-- Content -->
+      <div class="help-content">
+
+        <!-- ── Getting Started ─────────────────────── -->
+        <div id="section-getting-started" class="help-section active panel">
+          <h3 style="margin-bottom:6px;">Welcome to DEPLiB 👋</h3>
+          <p style="color:var(--text-dim); font-size:0.9rem; margin-bottom:20px;">DEPLiB is an intelligent Flask deployment platform. Here's how to get your first app live in minutes.</p>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; gap:14px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:var(--surface-2);">
+              <div style="font-size:1.6rem;">1️⃣</div>
+              <div>
+                <div style="font-weight:600; margin-bottom:4px;">Create an account</div>
+                <div style="font-size:0.84rem; color:var(--text-dim);">Register with your email. The Free plan is automatic — no card needed. You get 2 concurrent deployments right away.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:14px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:var(--surface-2);">
+              <div style="font-size:1.6rem;">2️⃣</div>
+              <div>
+                <div style="font-weight:600; margin-bottom:4px;">Zip your Flask project</div>
+                <div style="font-size:0.84rem; color:var(--text-dim);">Your zip must contain a <code class="mono" style="background:var(--surface);padding:1px 6px;border-radius:4px;font-size:0.8rem;">requirements.txt</code> and your app entry point. Max 50 MB.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:14px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:var(--surface-2);">
+              <div style="font-size:1.6rem;">3️⃣</div>
+              <div>
+                <div style="font-weight:600; margin-bottom:4px;">Upload &amp; Deploy</div>
+                <div style="font-size:0.84rem; color:var(--text-dim);">Go to <strong>Upload project</strong>, drop your zip, and hit Deploy. DEPLiB auto-installs dependencies and assigns a port.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:14px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:var(--surface-2);">
+              <div style="font-size:1.6rem;">4️⃣</div>
+              <div>
+                <div style="font-weight:600; margin-bottom:4px;">Monitor &amp; share</div>
+                <div style="font-size:0.84rem; color:var(--text-dim);">Watch live CPU/RAM in your dashboard. Share the URL or QR code. App idles? It auto-stops after your plan's timeout — just redeploy in one click.</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:22px; padding:14px 18px; border-radius:var(--radius-sm); border:1px solid rgba(139,143,247,0.3); background:var(--violet-dim);">
+            <div style="font-size:0.85rem; color:var(--violet);">💡 <strong>Tip:</strong> Need more concurrent apps or custom domains? Upgrade to Pro or Legend from the <a href="{{ url_for('billing.pricing') }}" style="color:var(--accent);">Pricing page</a>.</div>
+          </div>
+        </div>
+
+        <!-- ── FAQ ─────────────────────────────────── -->
+        <div id="section-faq" class="help-section panel">
+          <h3 style="margin-bottom:16px;">Frequently Asked Questions</h3>
+
+          {% set faqs = [
+            ("What frameworks does DEPLiB support?", "Currently DEPLiB supports Flask apps. Your zip must include a requirements.txt with Flask listed. Support for FastAPI and other Python frameworks is on the roadmap."),
+            ("My app stopped automatically — why?", "DEPLiB auto-stops idle apps to save resources. Free plan: 15 min idle timeout. Pro: 60 min. Legend: 3 hours. Redeploy in one click from your dashboard — it's instant."),
+            ("How does payment work?", "DEPLiB uses UPI QR code payments. Scan the QR on the Pricing page, pay, note your transaction ID, and submit a plan request. Our admin manually verifies and activates your plan — usually within a few hours."),
+            ("Can I cancel my subscription and get a refund?", "Yes. If you're within 3 days of payment and haven't used Pro/Legend features, contact support with your transaction ID. We process refunds manually within 5–7 business days to your original UPI account."),
+            ("What happens to my apps when my plan expires?", "Your apps keep running until their current idle timeout. When a Pro/Legend plan expires, new deployments revert to Free limits (2 concurrent). Existing running apps aren't force-stopped."),
+            ("How do I get a custom domain?", "Custom domains are available on Pro and Legend plans. Go to your project detail page, enter your domain under 'Custom domain', and point your DNS to this server."),
+            ("My deployment failed — what do I do?", "Open your project, go to Logs, and check the output. Common causes: missing requirements.txt, wrong app entry point, or a port conflict. If the logs don't help, contact support with your project name and logs."),
+            ("Is my uploaded code safe?", "Your project files are stored only on this server and are not shared with anyone. Only you and admins can access your deployment."),
+          ] %}
+
+          {% for q, a in faqs %}
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">
+              {{ q }}
+              <span class="faq-arrow">▶</span>
+            </div>
+            <div class="faq-a">{{ a }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- ── Tutorials ───────────────────────────── -->
+        <div id="section-tutorials" class="help-section panel">
+          <h3 style="margin-bottom:6px;">How-to Tutorials</h3>
+          <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:20px;">Step-by-step guides for common tasks.</p>
+
+          <div class="tut-grid">
+            <div class="tut-card">
+              <div class="tut-icon">📦</div>
+              <h4>Deploy your first Flask app</h4>
+              <p>From zip to live URL in under 2 minutes.</p>
+              <ol class="tut-steps">
+                <li>Zip your project folder (include requirements.txt)</li>
+                <li>Click <strong>Upload project</strong> in the nav</li>
+                <li>Drag-drop your zip and fill in the project name</li>
+                <li>Hit Deploy — wait for status to turn Running</li>
+                <li>Click the port link or scan the QR to open your app</li>
+              </ol>
+            </div>
+            <div class="tut-card">
+              <div class="tut-icon">🔁</div>
+              <h4>Redeploy after an idle stop</h4>
+              <p>Your app auto-stopped? Back online in seconds.</p>
+              <ol class="tut-steps">
+                <li>Open Dashboard</li>
+                <li>Find your project card — status shows "stopped"</li>
+                <li>Click <strong>Start</strong> on the project</li>
+                <li>Wait ~5–10 seconds for "running" status</li>
+              </ol>
+            </div>
+            <div class="tut-card">
+              <div class="tut-icon">💳</div>
+              <h4>Upgrade your plan</h4>
+              <p>Unlock more concurrent apps and custom domains.</p>
+              <ol class="tut-steps">
+                <li>Go to <strong>Pricing</strong> page</li>
+                <li>Select Pro or Legend, scan the UPI QR</li>
+                <li>Pay the exact amount shown</li>
+                <li>Note your UTR / transaction ID</li>
+                <li>Submit it in the upgrade form — admin verifies within hours</li>
+              </ol>
+            </div>
+            <div class="tut-card">
+              <div class="tut-icon">🌐</div>
+              <h4>Set a custom domain (Pro/Legend)</h4>
+              <p>Point your own domain at your deployment.</p>
+              <ol class="tut-steps">
+                <li>Go to your project's detail page</li>
+                <li>Enter your domain in the Custom domain field</li>
+                <li>Add an A record in your DNS pointing to this server's IP</li>
+                <li>Wait for DNS propagation (up to 24h)</li>
+              </ol>
+            </div>
+            <div class="tut-card">
+              <div class="tut-icon">📋</div>
+              <h4>Read deployment logs</h4>
+              <p>Debug errors by checking real-time logs.</p>
+              <ol class="tut-steps">
+                <li>Open your project from Dashboard</li>
+                <li>Click the <strong>Logs</strong> tab</li>
+                <li>Look for ERROR lines — these show what failed</li>
+                <li>Fix your code, re-zip, and re-upload</li>
+              </ol>
+            </div>
+            <div class="tut-card">
+              <div class="tut-icon">🗑️</div>
+              <h4>Delete a project</h4>
+              <p>Remove a project and free up your deployment slots.</p>
+              <ol class="tut-steps">
+                <li>Stop any running deployment first</li>
+                <li>Go to project detail page</li>
+                <li>Scroll to the bottom, click <strong>Delete project</strong></li>
+                <li>Confirm — this removes all files and logs permanently</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Contact Support ─────────────────────── -->
+        <div id="section-contact" class="help-section panel">
+          <h3 style="margin-bottom:6px;">Contact Support</h3>
+          <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:20px;">
+            Can't find an answer above? Submit a ticket and we'll get back to you.
+          </p>
+
+          {% if ticket_submitted %}
+          <div class="flash flash-success">✅ Your ticket has been submitted! We'll reply soon.</div>
+          {% endif %}
+
+          {% if my_tickets %}
+          <h4 style="margin-bottom:10px; font-size:0.92rem;">Your tickets</h4>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:26px;">
+            {% for t in my_tickets %}
+            <div class="mt-ticket" id="ticket-{{ t.id }}">
+              <div class="mt-ticket-head" onclick="toggleTicket(this)">
+                <div>
+                  <strong style="font-size:0.88rem;">{{ t.subject }}</strong>
+                  <span class="ticket-badge {{ t.category }}" style="margin-left:8px;">{{ t.category }}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="ticket-status {{ t.status }}" style="font-size:0.78rem; font-family:var(--font-mono);">{{ t.status.replace('_',' ') }}</span>
+                  <span class="faq-arrow">▶</span>
+                </div>
+              </div>
+              <div class="mt-ticket-body">
+                <div class="tk-thread">
+                  <div class="tk-msg tk-msg-user">
+                    <div class="tk-msg-meta">You · {{ t.created_at.strftime('%b %d, %H:%M') }}</div>
+                    <div class="tk-msg-body">{{ t.body }}</div>
+                  </div>
+                  {% for m in t.messages %}
+                  <div class="tk-msg {{ 'tk-msg-admin' if m.is_admin_reply else 'tk-msg-user' }}">
+                    <div class="tk-msg-meta">{{ 'Support team' if m.is_admin_reply else 'You' }} · {{ m.created_at.strftime('%b %d, %H:%M') }}</div>
+                    <div class="tk-msg-body">{{ m.body }}</div>
+                  </div>
+                  {% endfor %}
+                </div>
+                <form method="POST" action="{{ url_for('help.reply_ticket', ticket_id=t.id) }}" class="tk-reply-form">
+                  <textarea name="body" rows="2" placeholder="Reply…" required></textarea>
+                  <button type="submit" class="btn btn-primary btn-sm">Send</button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <h4 style="margin-bottom:10px; font-size:0.92rem;">Submit a new ticket</h4>
+          <form method="POST" action="{{ url_for('help.submit_ticket') }}">
+            <div class="contact-grid">
+              <div class="field-group">
+                <label>Your name</label>
+                <input type="text" value="{{ current_user.username }}" disabled>
+              </div>
+              <div class="field-group">
+                <label>Category</label>
+                <select name="category">
+                  <option value="general">General question</option>
+                  <option value="billing">Billing / Payment</option>
+                  <option value="deployment">Deployment issue</option>
+                  <option value="account">Account</option>
+                </select>
+              </div>
+              <div class="field-group field-full">
+                <label>Subject</label>
+                <input type="text" name="subject" placeholder="Brief description of your issue" required>
+              </div>
+              <div class="field-group field-full">
+                <label>Message</label>
+                <textarea name="body" rows="5" placeholder="Describe your issue in detail. Include project names, error messages, or order IDs if relevant." required></textarea>
+              </div>
+            </div>
+            <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+              <button type="submit" class="btn btn-primary btn-sm">Submit ticket</button>
+              <span style="font-size:0.8rem; color:var(--text-faint);">We typically respond within 24 hours.</span>
+            </div>
+          </form>
+        </div>
+
+        <!-- ── Billing Help ─────────────────────────── -->
+        <div id="section-billing-help" class="help-section panel">
+          <h3 style="margin-bottom:6px;">Billing &amp; Plans</h3>
+          <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:20px;">
+            Understand your subscription, payments, and how to request a refund.
+          </p>
+
+          <div style="display:grid; gap:12px;">
+            <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px 18px; background:var(--surface-2);">
+              <div style="font-weight:600; margin-bottom:6px;">📌 How payments work</div>
+              <div style="font-size:0.85rem; color:var(--text-dim); line-height:1.7;">DEPLiB uses manual UPI verification. You pay via the QR code, submit your transaction ID, and an admin manually checks and activates your plan. No auto-billing, no card saved.</div>
+            </div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px 18px; background:var(--surface-2);">
+              <div style="font-weight:600; margin-bottom:6px;">🔄 Plan durations</div>
+              <div style="font-size:0.85rem; color:var(--text-dim); line-height:1.7;">Pro = 6 months · Legend = 12 months. When a plan expires, your account reverts to Free automatically. You'll need to re-submit a payment request to renew.</div>
+            </div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px 18px; background:var(--surface-2);">
+              <div style="font-weight:600; margin-bottom:6px;">📊 Current subscription</div>
+              <div style="font-size:0.85rem; color:var(--text-dim);">
+                You are currently on the <strong style="color:var(--accent);">{{ current_user.plan_limits.label }}</strong> plan.
+                {% if current_user.plan_expires %}
+                  Expires: <span class="mono">{{ current_user.plan_expires.strftime('%b %d, %Y') }}</span>.
+                {% else %}
+                  No expiry (Free plan).
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Cancel & Refund -->
+          <div class="cancel-box">
+            <h4>Cancel subscription &amp; request refund</h4>
+            <p>
+              If you're within <strong>3 days</strong> of your payment and haven't used Pro/Legend features significantly, you can request a refund.
+              We'll downgrade your plan and return the amount to your original UPI account within 5–7 business days.
+            </p>
+            {% if current_user.plan != 'free' %}
+            <form method="POST" action="{{ url_for('help.cancel_subscription') }}"
+                  onsubmit="return confirm('Are you sure? Your plan will revert to Free and a refund request will be submitted.');">
+              <button type="submit" class="btn btn-danger btn-sm">Request cancellation &amp; refund</button>
+            </form>
+            {% else %}
+            <p style="color:var(--text-faint); font-size:0.82rem;">You're on the Free plan — nothing to cancel.</p>
+            {% endif %}
+          </div>
+        </div>
+
+      </div><!-- /help-content -->
+    </div>
+  </div>
+</main>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Section switching ──────────────
+function switchSection(id, btn) {
+  document.querySelectorAll('.help-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.help-nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── FAQ accordion ──────────────────
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  item.classList.toggle('open');
+}
+
+// ── My tickets accordion ───────────
+function toggleTicket(el) {
+  const item = el.closest('.mt-ticket');
+  item.classList.toggle('open');
+}
+
+// If we've been redirected back to a specific ticket (e.g. after
+// sending a reply), switch to the Contact tab and open + scroll to it.
+if (window.location.hash.startsWith('#ticket-')) {
+  const el = document.querySelector(window.location.hash);
+  if (el) {
+    const contactBtn = document.querySelectorAll('.help-nav-item')[3]; // Contact Support
+    if (contactBtn) switchSection('contact', contactBtn);
+    el.classList.add('open');
+    setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+  }
+}
+
+</script>
+{% endblock %}
